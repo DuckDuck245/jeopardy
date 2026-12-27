@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeopardy</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #0b1a5c; color: white; text-align: center; padding: 20px; }
+  .box { background: #1430a0; border-radius: 12px; padding: 20px; max-width: 420px; margin: 20px auto; }
+  input, button { font-size: 18px; padding: 10px; margin: 6px; border-radius: 8px; border: none; }
+  button { background: #ffcc33; color: #111; cursor: pointer; }
+  #code { font-size: 48px; letter-spacing: 8px; color: #ffcc33; }
+  ul { list-style: none; padding: 0; font-size: 20px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+
+<button id="lang">Svenska</button>
+<h1>JEOPARDY</h1>
+
+<div class="box" id="start">
+  <button id="hostBtn" data-t="host"></button>
+  <hr>
+  <input id="name" maxlength="15"><br>
+  <input id="joinCode" maxlength="4"><br>
+  <button id="joinBtn" data-t="join"></button>
+</div>
+
+<div class="box hide" id="room">
+  <p data-t="roomCode"></p>
+  <div id="code"></div>
+  <p><span data-t="players"></span> (<span id="count">0</span>/10)</p>
+  <ul id="list"></ul>
+</div>
+
+<p id="status"></p>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ---------- LANGUAGE ----------
+const TEXT = {
+  en: { host: "Host a game", join: "Join", name: "Your name", code: "Room code",
+        roomCode: "Room code", players: "Players", connecting: "Connecting...",
+        ready: "Send the room code to your friends.", joined: "You are in! Wait for the host.",
+        missing: "Write your name and the 4-letter code.", full: "The game is full.",
+        notFound: "No game with that code.", lost: "Lost the connection. Reload the page.",
+        error: "Something went wrong. Reload and try again." },
+  sv: { host: "Starta ett spel", join: "Gå med", name: "Ditt namn", code: "Rumskod",
+        roomCode: "Rumskod", players: "Spelare", connecting: "Ansluter...",
+        ready: "Skicka rumskoden till dina vänner.", joined: "Du är med! Vänta på värden.",
+        missing: "Skriv ditt namn och koden med 4 bokstäver.", full: "Spelet är fullt.",
+        notFound: "Inget spel med den koden.", lost: "Tappade anslutningen. Ladda om sidan.",
+        error: "Något gick fel. Ladda om och försök igen." }
+};
+let lang = "en";
+let statusKey = "";
+const $ = id => document.getElementById(id);
+
+function showText() {
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = TEXT[lang][el.dataset.t]);
+  $("name").placeholder = TEXT[lang].name;
+  $("joinCode").placeholder = TEXT[lang].code;
+  $("status").textContent = statusKey ? TEXT[lang][statusKey] : "";
+  $("lang").textContent = lang === "en" ? "Svenska" : "English";
+}
+function setStatus(key) { statusKey = key; showText(); }
+$("lang").onclick = () => { lang = lang === "en" ? "sv" : "en"; showText(); };
+showText();
+
+// ---------- SHARED ----------
+const PREFIX = "friends-jeopardy-7q-";
+const MAX_PLAYERS = 10;
+
+function showRoom(code, names) {
+  $("start").classList.add("hide");
+  $("room").classList.remove("hide");
+  $("code").textContent = code;
+  $("count").textContent = names.length;
+  $("list").innerHTML = "";
+  names.forEach(n => {
+    const li = document.createElement("li");
+    li.textContent = n;
+    $("list").appendChild(li);
+  });
+}
+
+function busy(on) { $("hostBtn").disabled = on; $("joinBtn").disabled = on; }
+
+// ---------- HOST ----------
+function makeCode() {
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let code = "";
+  for (let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)];
+  return code;
+}
+
+function hostGame() {
+  busy(true);
+  setStatus("connecting");
+  const code = makeCode();
+  const peer = new Peer(PREFIX + code);
+  const players = [];   // { name, conn }
+
+  function update() {
+    const names = players.map(p => p.name);
+    showRoom(code, names);
+    players.forEach(p => p.conn.send({ type: "players", names }));
+  }
+
+  peer.on("open", () => { update(); setStatus("ready"); });
+
+  peer.on("connection", conn => {
+    conn.on("data", msg => {
+      if (msg.type !== "join" || players.some(p => p.conn === conn)) return;
+      if (players.length >= MAX_PLAYERS) { conn.send({ type: "full" }); return; }
+      let name = String(msg.name).slice(0, 15);
+      let n = 2;
+      while (players.some(p => p.name === name)) name = String(msg.name).slice(0, 15) + " " + n++;
+      players.push({ name, conn });
+      update();
+    });
+    conn.on("close", () => {
+      const i = players.findIndex(p => p.conn === conn);
+      if (i >= 0) { players.splice(i, 1); update(); }
+    });
+  });
+
+  peer.on("error", err => {
+    if (err.type === "unavailable-id") { peer.destroy(); hostGame(); }
+    else { setStatus("error"); busy(false); }
+  });
+}
+
+// ---------- PLAYER ----------
+function joinGame() {
+  const name = $("name").value.trim();
+  const code = $("joinCode").value.trim().toUpperCase();
+  if (!name || code.length !== 4) { setStatus("missing"); return; }
+  busy(true);
+  setStatus("connecting");
+  const peer = new Peer();
+  let full = false;
+
+  peer.on("open", () => {
+    const conn = peer.connect(PREFIX + code, { reliable: true });
+    conn.on("open", () => conn.send({ type: "join", name }));
+    conn.on("data", msg => {
+      if (msg.type === "full") { full = true; setStatus("full"); busy(false); peer.destroy(); }
+      if (msg.type === "players") { showRoom(code, msg.names); setStatus("joined"); }
+    });
+    conn.on("close", () => { if (!full) setStatus("lost"); });
+  });
+
+  peer.on("error", err => {
+    setStatus(err.type === "peer-unavailable" ? "notFound" : "error");
+    busy(false);
+    peer.destroy();
+  });
+}
+
+$("hostBtn").onclick = hostGame;
+$("joinBtn").onclick = joinGame;
+</script>
+</body>
+</html>
