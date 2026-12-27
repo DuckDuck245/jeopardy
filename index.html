@@ -5,18 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeopardy</title>
 <style>
-  body { font-family: Arial, sans-serif; background: #0b1a5c; color: white; text-align: center; padding: 20px; }
-  .box { background: #1430a0; border-radius: 12px; padding: 20px; max-width: 420px; margin: 20px auto; }
-  input, button { font-size: 18px; padding: 10px; margin: 6px; border-radius: 8px; border: none; }
+  body { font-family: Arial, sans-serif; background: #0b1a5c; color: white; text-align: center; padding: 10px; }
+  .box { background: #1430a0; border-radius: 12px; padding: 16px; max-width: 800px; margin: 14px auto; }
+  input, button { font-size: 18px; padding: 10px; margin: 5px; border-radius: 8px; border: none; }
   button { background: #ffcc33; color: #111; cursor: pointer; }
-  #code { font-size: 48px; letter-spacing: 8px; color: #ffcc33; }
-  ul { list-style: none; padding: 0; font-size: 20px; }
-  .hide { display: none; }
+  button:disabled { background: #666; color: #bbb; cursor: default; }
+  .corner { position: fixed; top: 10px; }
+  #code { font-size: 28px; letter-spacing: 4px; color: #ffcc33; }
+  #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  #board div { font-weight: bold; padding: 8px 2px; overflow-wrap: anywhere; }
+  #board button { margin: 0; font-size: 24px; }
+  #question { font-size: 28px; }
+  #answer, #msg { font-size: 24px; color: #ffcc33; }
+  #double { font-size: 40px; color: #ff5ec4; font-weight: bold; }
+  #timer { font-size: 36px; }
+  #buzzBtn { width: 180px; height: 180px; border-radius: 50%; background: #e53935; color: white; font-size: 32px; }
+  #buzzBtn:disabled { background: #666; }
+  #scores span { display: inline-block; background: #0b1a5c; padding: 8px 14px; margin: 4px; border-radius: 8px; }
+  .hide { display: none !important; }
 </style>
 </head>
 <body>
 
-<button id="lang">Svenska</button>
+<button id="lang" class="corner" style="left:10px">Svenska</button>
+<button id="mute" class="corner" style="right:10px">🔊</button>
 <h1>JEOPARDY</h1>
 
 <div class="box" id="start">
@@ -27,117 +39,334 @@
   <button id="joinBtn" data-t="join"></button>
 </div>
 
-<div class="box hide" id="room">
-  <p data-t="roomCode"></p>
-  <div id="code"></div>
-  <p><span data-t="players"></span> (<span id="count">0</span>/10)</p>
-  <ul id="list"></ul>
+<div id="game" class="hide">
+  <div><span data-t="roomCode"></span>: <span id="code"></span></div>
+  <p id="msg"></p>
+
+  <div class="box hide" id="setup">
+    <p data-t="pick5"></p>
+    <div id="cats"></div>
+    <button id="startBtn" data-t="start"></button>
+  </div>
+
+  <button id="boardBtn" class="hide"></button>
+  <div class="box hide" id="board"></div>
+
+  <div class="box hide" id="qbox">
+    <div id="double" class="hide"></div>
+    <p id="qinfo"></p>
+    <p id="question"></p>
+    <p id="answer"></p>
+    <div id="timer"></div>
+    <button id="buzzBtn" class="hide">BUZZ</button>
+    <div id="hostControls" class="hide">
+      <button id="rightBtn" data-t="right"></button>
+      <button id="wrongBtn" data-t="wrong"></button>
+      <button id="skipBtn" data-t="skip"></button>
+      <button id="backBtn" data-t="back"></button>
+    </div>
+  </div>
+
+  <button id="againBtn" class="hide" data-t="again"></button>
+  <div class="box" id="scores"></div>
 </div>
 
 <p id="status"></p>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="questions.js"></script>
 <script>
 // ---------- LANGUAGE ----------
 const TEXT = {
-  en: { host: "Host a game", join: "Join", name: "Your name", code: "Room code",
-        roomCode: "Room code", players: "Players", connecting: "Connecting...",
-        ready: "Send the room code to your friends.", joined: "You are in! Wait for the host.",
-        missing: "Write your name and the 4-letter code.", full: "The game is full.",
+  en: { host: "Host a game", join: "Join", name: "Your name", code: "Room code", roomCode: "Room code",
+        connecting: "Connecting...", missing: "Write your name and the 4-letter code.", full: "The game is full.",
         notFound: "No game with that code.", lost: "Lost the connection. Reload the page.",
-        error: "Something went wrong. Reload and try again." },
-  sv: { host: "Starta ett spel", join: "Gå med", name: "Ditt namn", code: "Rumskod",
-        roomCode: "Rumskod", players: "Spelare", connecting: "Ansluter...",
-        ready: "Skicka rumskoden till dina vänner.", joined: "Du är med! Vänta på värden.",
-        missing: "Skriv ditt namn och koden med 4 bokstäver.", full: "Spelet är fullt.",
+        error: "Something went wrong. Reload and try again.", noFile: "questions.js is missing.",
+        pick5: "Pick 5 categories", start: "Start game", waitStart: "Wait for the host to start.",
+        picks: "picks a question", you: "Your turn! Tell the host what you want.",
+        buzzNow: "Buzz now!", buzzed: "buzzed first!", timeUp: "Time's up!", noOne: "No one got it.",
+        correct: "is correct!", answerIs: "Answer", double: "DOUBLE POINTS!", right: "Right", wrong: "Wrong",
+        skip: "Skip", back: "Back to board", show: "Show board", hide: "Hide board",
+        over: "Game over! Winner:", again: "New game" },
+  sv: { host: "Starta ett spel", join: "Gå med", name: "Ditt namn", code: "Rumskod", roomCode: "Rumskod",
+        connecting: "Ansluter...", missing: "Skriv ditt namn och koden med 4 bokstäver.", full: "Spelet är fullt.",
         notFound: "Inget spel med den koden.", lost: "Tappade anslutningen. Ladda om sidan.",
-        error: "Något gick fel. Ladda om och försök igen." }
+        error: "Något gick fel. Ladda om och försök igen.", noFile: "questions.js saknas.",
+        pick5: "Välj 5 kategorier", start: "Starta spelet", waitStart: "Vänta på att värden startar.",
+        picks: "väljer en fråga", you: "Din tur! Säg till värden vad du vill ha.",
+        buzzNow: "Tryck nu!", buzzed: "tryckte först!", timeUp: "Tiden är ute!", noOne: "Ingen klarade den.",
+        correct: "svarade rätt!", answerIs: "Svar", double: "DUBBLA POÄNG!", right: "Rätt", wrong: "Fel",
+        skip: "Hoppa över", back: "Till brädet", show: "Visa brädet", hide: "Dölj brädet",
+        over: "Spelet är slut! Vinnare:", again: "Nytt spel" }
 };
-let lang = "en";
-let statusKey = "";
-const $ = id => document.getElementById(id);
-
-function showText() {
-  document.querySelectorAll("[data-t]").forEach(el => el.textContent = TEXT[lang][el.dataset.t]);
-  $("name").placeholder = TEXT[lang].name;
-  $("joinCode").placeholder = TEXT[lang].code;
-  $("status").textContent = statusKey ? TEXT[lang][statusKey] : "";
-  $("lang").textContent = lang === "en" ? "Svenska" : "English";
-}
-function setStatus(key) { statusKey = key; showText(); }
-$("lang").onclick = () => { lang = lang === "en" ? "sv" : "en"; showText(); };
-showText();
-
-// ---------- SHARED ----------
+const VALUES = [100, 200, 300, 400, 500];
 const PREFIX = "friends-jeopardy-7q-";
 const MAX_PLAYERS = 10;
+const $ = id => document.getElementById(id);
+let lang = "en", statusKey = "", isHost = false, state = null;
+let showBoard = false, wasMyTurn = false, muted = false, audio = null;
 
-function showRoom(code, names) {
-  $("start").classList.add("hide");
-  $("room").classList.remove("hide");
-  $("code").textContent = code;
-  $("count").textContent = names.length;
-  $("list").innerHTML = "";
-  names.forEach(n => {
-    const li = document.createElement("li");
-    li.textContent = n;
-    $("list").appendChild(li);
+// ---------- SOUNDS ----------
+const SOUNDS = { open: [392], buzz: [440, 523], right: [392, 494, 587], wrong: [294, 220],
+                 time: [262, 262], double: [392, 494, 587, 784] };
+const VOLUME = 0.05;   // lower = quieter
+function unlockAudio() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === "suspended") audio.resume();
+}
+function play(name) {
+  if (muted || !audio) return;
+  SOUNDS[name].forEach((freq, i) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    const start = audio.currentTime + i * 0.15;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(VOLUME, start + 0.04);      // fade in
+    g.gain.exponentialRampToValueAtTime(0.001, start + 0.35);  // fade out
+    o.connect(g); g.connect(audio.destination);
+    o.start(start);
+    o.stop(start + 0.36);
   });
 }
+document.addEventListener("click", unlockAudio);
+$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; };
 
-function busy(on) { $("hostBtn").disabled = on; $("joinBtn").disabled = on; }
+// ---------- DRAW THE SCREEN ----------
+function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
+function setStatus(key) { statusKey = key; render(); }
 
-// ---------- HOST ----------
-function makeCode() {
-  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-  let code = "";
-  for (let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)];
-  return code;
-}
+function render() {
+  const t = TEXT[lang];
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t[e.dataset.t]);
+  $("name").placeholder = t.name;
+  $("joinCode").placeholder = t.code;
+  $("status").textContent = statusKey ? t[statusKey] : "";
+  $("lang").textContent = lang === "en" ? "Svenska" : "English";
+  if (!state) return;
 
-function hostGame() {
-  busy(true);
-  setStatus("connecting");
-  const code = makeCode();
-  const peer = new Peer(PREFIX + code);
-  const players = [];   // { name, conn }
+  const s = state, show = (id, on) => $(id).classList.toggle("hide", !on);
+  const inQuestion = s.phase === "question" || s.phase === "reveal";
+  const myTurn = !isHost && s.phase === "board" && s.picker === s.you;
+  if (myTurn && !wasMyTurn) showBoard = true;
+  wasMyTurn = myTurn;
 
-  function update() {
-    const names = players.map(p => p.name);
-    showRoom(code, names);
-    players.forEach(p => p.conn.send({ type: "players", names }));
+  show("start", false);
+  show("game", true);
+  show("setup", isHost && s.phase === "lobby");
+  show("boardBtn", !isHost && s.phase !== "lobby" && s.phase !== "over");
+  show("board", isHost ? s.phase === "board" : showBoard && s.phase !== "lobby" && s.phase !== "over");
+  show("qbox", inQuestion);
+  show("againBtn", isHost && s.phase === "over");
+  $("boardBtn").textContent = showBoard ? t.hide : t.show;
+  $("code").textContent = s.code;
+
+  let msg = "";
+  if (s.phase === "lobby") msg = isHost ? "" : t.waitStart;
+  if (s.phase === "board") msg = myTurn ? t.you : s.picker + " " + t.picks;
+  if (s.phase === "question") msg = s.winner ? s.winner + " " + t.buzzed : t.buzzNow;
+  if (s.phase === "question" && s.winner && s.time === 0) msg = s.winner + ": " + t.timeUp;
+  if (s.phase === "reveal") msg = s.rightName ? s.rightName + " " + t.correct : t.noOne;
+  if (s.phase === "over") msg = t.over + " " + s.champion;
+  $("msg").textContent = msg;
+
+  const board = $("board");
+  board.innerHTML = "";
+  if (s.cats.length) {
+    s.cats.forEach(c => board.appendChild(el("div", c)));
+    VALUES.forEach((v, row) => s.cats.forEach((c, col) => {
+      const i = row * 5 + col;
+      const b = el("button", s.used[i] ? "" : v);
+      b.disabled = !isHost || s.used[i];
+      b.onclick = () => openQuestion(i);
+      board.appendChild(b);
+    }));
   }
 
-  peer.on("open", () => { update(); setStatus("ready"); });
+  if (inQuestion) {
+    show("double", s.double);
+    $("double").textContent = t.double;
+    $("qinfo").textContent = s.cat + " - " + s.value;
+    $("question").textContent = s.question;
+    $("answer").textContent = s.answer ? t.answerIs + ": " + s.answer : "";
+    $("timer").textContent = s.phase === "question" ? s.time : "";
+    show("buzzBtn", !isHost && s.phase === "question");
+    $("buzzBtn").disabled = !!s.winner || s.locked.includes(s.you);
+    show("hostControls", isHost);
+    show("rightBtn", s.phase === "question" && !!s.winner);
+    show("wrongBtn", s.phase === "question" && !!s.winner);
+    show("skipBtn", s.phase === "question");
+    show("backBtn", s.phase === "reveal");
+  }
+
+  $("scores").innerHTML = "";
+  s.players.forEach(p => $("scores").appendChild(el("span", p.name + ": " + p.score)));
+}
+
+$("lang").onclick = () => { lang = lang === "en" ? "sv" : "en"; render(); };
+$("boardBtn").onclick = () => { showBoard = !showBoard; render(); };
+render();
+
+// ---------- HOST ----------
+let players = [];          // { name, conn }
+const scores = new Map();  // name -> points (kept if someone reconnects)
+const asked = new Set();   // questions already used
+let cells = [], current = -1, clock = null;
+
+function random(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+function send() {
+  state.players = players.map(p => ({ name: p.name, score: scores.get(p.name) }));
+  players.forEach(p => p.conn.send({ type: "state", state: { ...state, you: p.name, answer: state.phase === "reveal" ? state.answer : "" } }));
+  render();
+}
+function sound(name) { play(name); players.forEach(p => p.conn.send({ type: "sound", name })); }
+
+function hostGame() {
+  if (typeof QUESTIONS === "undefined") { setStatus("noFile"); return; }
+  $("hostBtn").disabled = $("joinBtn").disabled = true;
+  setStatus("connecting");
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let code = "";
+  for (let i = 0; i < 4; i++) code += random(letters);
+  const peer = new Peer(PREFIX + code);
+
+  peer.on("open", () => {
+    isHost = true;
+    state = { code, phase: "lobby", cats: [], used: [], players: [], locked: [], picker: "", winner: "", answer: "" };
+    makeCategoryList();
+    window.onbeforeunload = () => true;   // warns before closing the game by mistake
+    setStatus("");
+  });
 
   peer.on("connection", conn => {
     conn.on("data", msg => {
-      if (msg.type !== "join" || players.some(p => p.conn === conn)) return;
+      const player = players.find(p => p.conn === conn);
+      if (msg.type === "buzz" && player && state.phase === "question" && !state.winner && !state.locked.includes(player.name)) {
+        state.winner = player.name;
+        sound("buzz");
+        startClock(10);
+      }
+      if (msg.type !== "join" || player) return;
       if (players.length >= MAX_PLAYERS) { conn.send({ type: "full" }); return; }
-      let name = String(msg.name).slice(0, 15);
-      let n = 2;
-      while (players.some(p => p.name === name)) name = String(msg.name).slice(0, 15) + " " + n++;
+      const base = String(msg.name).slice(0, 15);
+      let name = base, n = 2;
+      while (players.some(p => p.name === name)) name = base + " " + n++;
+      if (!scores.has(name)) scores.set(name, 0);
       players.push({ name, conn });
-      update();
+      send();
     });
     conn.on("close", () => {
-      const i = players.findIndex(p => p.conn === conn);
-      if (i >= 0) { players.splice(i, 1); update(); }
+      players = players.filter(p => p.conn !== conn);
+      if (state.phase === "board" && !players.some(p => p.name === state.picker)) state.picker = players.length ? random(players).name : "";
+      send();
     });
   });
 
   peer.on("error", err => {
     if (err.type === "unavailable-id") { peer.destroy(); hostGame(); }
-    else { setStatus("error"); busy(false); }
+    else if (!isHost) { setStatus("error"); $("hostBtn").disabled = $("joinBtn").disabled = false; }
   });
 }
+
+function makeCategoryList() {
+  $("cats").innerHTML = "";
+  Object.keys(QUESTIONS).forEach((name, i) => {
+    const label = el("label", " " + name + "   ");
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.value = name; box.checked = i < 5;
+    box.onchange = () => $("startBtn").disabled = $("cats").querySelectorAll(":checked").length !== 5;
+    label.prepend(box);
+    $("cats").appendChild(label);
+  });
+}
+
+$("startBtn").onclick = () => {
+  const cats = [...$("cats").querySelectorAll(":checked")].map(b => b.value);
+  if (cats.length !== 5 || !players.length) return;
+  cells = [];
+  VALUES.forEach(v => cats.forEach(cat => {
+    const all = QUESTIONS[cat][v];
+    const fresh = all.filter(q => !asked.has(q[0]));
+    const q = random(fresh.length ? fresh : all);
+    asked.add(q[0]);
+    cells.push({ cat, value: v, question: q[0], answer: q[1] });
+  }));
+  random(cells).double = true;
+  scores.forEach((v, name) => scores.set(name, 0));
+  Object.assign(state, { phase: "board", cats, used: Array(25).fill(false), picker: random(players).name });
+  send();
+};
+
+function openQuestion(i) {
+  const c = cells[i];
+  current = i;
+  Object.assign(state, { phase: "question", cat: c.cat, question: c.question, answer: c.answer,
+    double: !!c.double, value: c.double ? c.value * 2 : c.value, winner: "", rightName: "", locked: [] });
+  state.used[i] = true;
+  sound(c.double ? "double" : "open");
+  startClock(15);
+}
+
+function startClock(seconds) {
+  clearInterval(clock);
+  state.time = seconds;
+  send();
+  clock = setInterval(() => {
+    state.time--;
+    if (state.time > 0) { send(); return; }
+    clearInterval(clock);
+    sound("time");
+    if (state.winner) send();   // the host decides Right or Wrong
+    else reveal("");
+  }, 1000);
+}
+
+function reveal(rightName) {
+  clearInterval(clock);
+  Object.assign(state, { phase: "reveal", rightName, winner: "" });
+  send();
+}
+
+$("rightBtn").onclick = () => {
+  const name = state.winner;
+  if (!name) return;
+  scores.set(name, scores.get(name) + state.value);
+  state.picker = name;
+  sound("right");
+  reveal(name);
+};
+
+$("wrongBtn").onclick = () => {
+  const name = state.winner;
+  if (!name) return;
+  scores.set(name, scores.get(name) - state.value);
+  state.locked.push(name);
+  state.winner = "";
+  sound("wrong");
+  if (players.some(p => !state.locked.includes(p.name))) startClock(15);
+  else reveal("");
+};
+
+$("skipBtn").onclick = () => reveal("");
+
+$("backBtn").onclick = () => {
+  state.phase = state.used.every(Boolean) ? "over" : "board";
+  if (!players.some(p => p.name === state.picker)) state.picker = players.length ? random(players).name : "";
+  if (state.phase === "over") {
+    const best = Math.max(...players.map(p => scores.get(p.name)));
+    state.champion = players.filter(p => scores.get(p.name) === best).map(p => p.name).join(" & ");
+  }
+  send();
+};
+
+$("againBtn").onclick = () => { Object.assign(state, { phase: "lobby", cats: [] }); send(); };
 
 // ---------- PLAYER ----------
 function joinGame() {
   const name = $("name").value.trim();
   const code = $("joinCode").value.trim().toUpperCase();
   if (!name || code.length !== 4) { setStatus("missing"); return; }
-  busy(true);
+  $("hostBtn").disabled = $("joinBtn").disabled = true;
   setStatus("connecting");
   const peer = new Peer();
   let full = false;
@@ -146,15 +375,22 @@ function joinGame() {
     const conn = peer.connect(PREFIX + code, { reliable: true });
     conn.on("open", () => conn.send({ type: "join", name }));
     conn.on("data", msg => {
-      if (msg.type === "full") { full = true; setStatus("full"); busy(false); peer.destroy(); }
-      if (msg.type === "players") { showRoom(code, msg.names); setStatus("joined"); }
+      if (msg.type === "full") { full = true; setStatus("full"); peer.destroy(); }
+      if (msg.type === "sound") play(msg.name);
+      if (msg.type === "state") { state = msg.state; statusKey = ""; render(); }
     });
     conn.on("close", () => { if (!full) setStatus("lost"); });
+
+    const buzz = () => {
+      if (conn.open && state && state.phase === "question" && !state.winner) conn.send({ type: "buzz" });
+    };
+    $("buzzBtn").onclick = buzz;
+    document.onkeydown = e => { if (e.code === "Space" && state) { e.preventDefault(); if (!e.repeat) buzz(); } };
   });
 
   peer.on("error", err => {
     setStatus(err.type === "peer-unavailable" ? "notFound" : "error");
-    busy(false);
+    $("hostBtn").disabled = $("joinBtn").disabled = false;
     peer.destroy();
   });
 }
