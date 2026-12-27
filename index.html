@@ -27,7 +27,8 @@
   #board button.picked { background: #ffcc4d; color: #1a1600; text-shadow: none; border-color: white; animation: glow 0.8s infinite alternate; }
   @keyframes glow { from { box-shadow: 0 0 4px #ffcc4d; } to { box-shadow: 0 0 22px #ffcc4d; } }
   #qinfo { color: #aab4f0; text-transform: uppercase; letter-spacing: 2px; }
-  #question { font-size: 32px; line-height: 1.35; }
+  #question { font-size: 32px; line-height: 1.35; min-height: 90px; }
+  #buzzInfo { font-size: 26px; color: #ffcc4d; font-weight: bold; min-height: 34px; margin: 10px 0; }
   #answer { font-size: 26px; color: #7dffa0; }
   #double { font-size: 40px; color: #ff7ad1; font-weight: bold; }
   #timer { font-size: 44px; font-weight: bold; color: #ffcc4d; }
@@ -40,6 +41,12 @@
   #scores span { background: #1b2a78; padding: 10px 16px; border-radius: 10px; border: 2px solid transparent; font-weight: bold; }
   #scores span.turn { border-color: #ffcc4d; }
   .hide { display: none !important; }
+  .mode { background: #1b2a78; color: white; }
+  .mode.chosen { background: #ffcc4d; color: #1a1600; }
+  #editor details { background: #1b2a78; border-radius: 10px; padding: 10px; margin: 8px 0; text-align: left; }
+  #editor summary { cursor: pointer; font-weight: bold; }
+  #editor input { width: 100%; font-size: 16px; padding: 8px; margin: 3px 0; border-radius: 8px; border: 1px solid #3d4fb0; background: #070d2e; color: white; }
+  #editor .row { display: grid; grid-template-columns: 40px 2fr 1fr; gap: 6px; align-items: center; }
   #rateBtns button { width: 52px; background: #1b2a78; color: white; }
   #rateBtns button.chosen { background: #ffcc4d; color: #1a1600; }
   #results div { text-align: left; margin: 8px 0; padding: 10px; background: #1b2a78; border-radius: 10px; }
@@ -70,8 +77,18 @@
   <p id="msg"></p>
 
   <div class="box hide" id="setup">
-    <p data-t="pick5"></p>
-    <div id="cats"></div>
+    <button id="readyBtn" class="mode chosen" data-t="ready"></button>
+    <button id="ownBtn" class="mode" data-t="own"></button>
+    <div id="readyBox">
+      <p data-t="pick5"></p>
+      <div id="cats"></div>
+    </div>
+    <div id="ownBox" class="hide">
+      <p data-t="ownHelp"></p>
+      <div id="editor"></div>
+      <button id="clearBtn" class="mode" data-t="clear"></button>
+    </div>
+    <p id="setupError" style="color:#ff8a8a"></p>
     <button id="startBtn" data-t="start"></button>
   </div>
 
@@ -84,6 +101,7 @@
     <p id="question"></p>
     <p id="answer"></p>
     <div id="timer"></div>
+    <p id="buzzInfo" class="hide"></p>
     <button id="buzzBtn" class="hide">BUZZ</button>
     <div id="hostControls" class="hide">
       <button id="rightBtn" data-t="right"></button>
@@ -143,7 +161,11 @@ const TEXT = {
         skip: "Skip", back: "Back to board", show: "Show board", hide: "Hide board",
         over: "Game over! Winner:", again: "New game", final: "FINAL ROUND", bet: "Your bet", answerNow: "Your answer",
         lockIn: "Lock in", showQ: "Show question", locked: "Locked in:", checking: "The host is checking the answers.",
-        rateTitle: "Rate that question (0 = bad, 5 = great)", ratings: "Question ratings (worst first)", copy: "Copy list" },
+        rateTitle: "Rate that question (0 = bad, 5 = great)", ratings: "Question ratings (worst first)", copy: "Copy list",
+        ready: "Ready-made questions", own: "My own questions", clear: "Clear my questions", sure: "Delete all your questions?",
+        ownHelp: "Fill in everything. It saves by itself. The final question can be left empty.",
+        missingOwn: "Something is empty in:", noPlayers: "Wait for at least one player to join.",
+        catName: "Category name", q: "Question", a: "Answer", category: "Category", finalQ: "Final question" },
   sv: { host: "Starta ett spel", join: "Gå med", name: "Ditt namn", code: "Rumskod", roomCode: "Rumskod",
         connecting: "Ansluter...", missing: "Skriv ditt namn och koden med 4 bokstäver.", full: "Spelet är fullt.",
         notFound: "Inget spel med den koden.", lost: "Tappade anslutningen. Ladda om sidan.",
@@ -155,7 +177,11 @@ const TEXT = {
         skip: "Hoppa över", back: "Till brädet", show: "Visa brädet", hide: "Dölj brädet",
         over: "Spelet är slut! Vinnare:", again: "Nytt spel", final: "FINALRUNDAN", bet: "Din insats", answerNow: "Ditt svar",
         lockIn: "Lås in", showQ: "Visa frågan", locked: "Klara:", checking: "Värden kollar svaren.",
-        rateTitle: "Betygsätt frågan (0 = dålig, 5 = jättebra)", ratings: "Betyg på frågorna (sämst först)", copy: "Kopiera listan" }
+        rateTitle: "Betygsätt frågan (0 = dålig, 5 = jättebra)", ratings: "Betyg på frågorna (sämst först)", copy: "Kopiera listan",
+        ready: "Färdiga frågor", own: "Egna frågor", clear: "Rensa mina frågor", sure: "Ta bort alla dina frågor?",
+        ownHelp: "Fyll i allt. Det sparas automatiskt. Finalfrågan kan lämnas tom.",
+        missingOwn: "Något är tomt i:", noPlayers: "Vänta tills minst en spelare har gått med.",
+        catName: "Kategorinamn", q: "Fråga", a: "Svar", category: "Kategori", finalQ: "Finalfråga" }
 };
 const VALUES = [100, 200, 300, 400, 500];
 const PREFIX = "friends-jeopardy-7q-";
@@ -167,6 +193,7 @@ let sendFinal = () => {}, sentFor = "";
 let sendRating = () => {};
 const myRatings = {};          // question -> my pick (players)
 const ratings = new Map();     // question -> Map(name -> pick)  (only the host has this)
+let autoShown = false;
 let showBoard = false, wasMyTurn = false, muted = false, audio = null;
 
 // ---------- SOUNDS ----------
@@ -207,11 +234,14 @@ function render() {
   $("status").textContent = statusKey ? t[statusKey] : "";
   $("lang").textContent = lang === "en" ? "Svenska" : "English";
   if (!state) return;
+  document.querySelectorAll("[data-p]").forEach(e => e.placeholder = t[e.dataset.p]);
+  document.querySelectorAll("[data-n]").forEach(e => e.textContent = e.dataset.n === "f" ? t.finalQ : t.category + " " + e.dataset.n);
 
   const s = state, show = (id, on) => $(id).classList.toggle("hide", !on);
   const inQuestion = s.phase === "question" || s.phase === "reveal";
   const myTurn = !isHost && s.phase === "board" && s.picker === s.you;
-  if (myTurn && !wasMyTurn) showBoard = true;
+  if (myTurn && !wasMyTurn && !showBoard) showBoard = autoShown = true;
+  if (inQuestion && autoShown) showBoard = autoShown = false;   // close it so the BUZZ button is in view
   wasMyTurn = myTurn;
 
   show("start", false);
@@ -241,7 +271,11 @@ function render() {
     $("podium").innerHTML = "";
     ranked.slice(0, 3).forEach((p, i) => $("podium").appendChild(el("div", ["🥇", "🥈", "🥉"][i] + " " + p.name + ": " + p.score)));
   }
-  $("msg").textContent = msg;
+  // players see who buzzed right above their button instead of at the top
+  const nearButton = !isHost && s.phase === "question";
+  $("msg").textContent = nearButton ? "" : msg;
+  $("buzzInfo").textContent = nearButton ? msg : "";
+  show("buzzInfo", nearButton);
 
   const board = $("board");
   board.innerHTML = "";
@@ -339,7 +373,7 @@ function ratingList() {
 $("copyBtn").onclick = () => navigator.clipboard.writeText(ratingList().join("\n"));
 
 $("lang").onclick = () => { lang = lang === "en" ? "sv" : "en"; render(); };
-$("boardBtn").onclick = () => { showBoard = !showBoard; render(); };
+$("boardBtn").onclick = () => { autoShown = false; showBoard = !showBoard; render(); };
 render();
 
 // ---------- HOST ----------
@@ -356,7 +390,8 @@ function random(list) { return list[Math.floor(Math.random() * list.length)]; }
 
 function send() {
   state.players = players.map(p => ({ name: p.name, score: scores.get(p.name) }));
-  players.forEach(p => p.conn.send({ type: "state", state: { ...state, you: p.name, answer: ["reveal", "judge", "over"].includes(state.phase) ? state.answer : "" } }));
+  players.forEach(p => p.conn.send({ type: "state", state: { ...state, you: p.name, answer: ["reveal", "judge", "over"].includes(state.phase) ? state.answer : "",
+    question: state.phase === "question" ? state.question.split(" ").slice(0, state.shown).join(" ") : state.question } }));
   render();
 }
 function sound(name) { play(name); players.forEach(p => p.conn.send({ type: "sound", name })); }
@@ -374,6 +409,7 @@ function hostGame() {
     isHost = true;
     state = { code, phase: "lobby", cats: [], used: [], players: [], locked: [], done: [], rate: "", picker: "", winner: "", answer: "", pick: -1 };
     makeCategoryList();
+    makeEditor();
     window.onbeforeunload = () => true;   // warns before closing the game by mistake
     setStatus("");
   });
@@ -435,9 +471,81 @@ function makeCategoryList() {
   });
 }
 
+// ---------- YOUR OWN QUESTIONS (saved in your browser) ----------
+let useOwn = false;
+let own = { names: ["", "", "", "", ""], q: Array(25).fill(""), a: Array(25).fill(""), final: ["", "", ""] };
+try { own = JSON.parse(localStorage.getItem("jeopardyOwn")) || own; } catch (e) {}
+function saveOwn() { try { localStorage.setItem("jeopardyOwn", JSON.stringify(own)); } catch (e) {} }
+
+function field(list, index, key, id) {
+  const input = document.createElement("input");
+  input.dataset.p = key;
+  input.id = id;
+  input.value = list[index];
+  input.oninput = () => { list[index] = input.value; saveOwn(); $("setupError").textContent = ""; };
+  return input;
+}
+
+function makeEditor() {
+  $("editor").innerHTML = "";
+  for (let c = 0; c < 5; c++) {
+    const box = document.createElement("details");
+    const title = el("summary", "");
+    title.dataset.n = c + 1;
+    box.append(title, field(own.names, c, "catName", "name" + c));
+    VALUES.forEach((v, row) => {
+      const i = row * 5 + c, line = el("div", "");
+      line.className = "row";
+      line.append(el("b", v), field(own.q, i, "q", "q" + i), field(own.a, i, "a", "a" + i));
+      box.appendChild(line);
+    });
+    $("editor").appendChild(box);
+  }
+  const box = document.createElement("details");
+  const title = el("summary", "");
+  title.dataset.n = "f";
+  box.append(title, field(own.final, 0, "category", "f0"), field(own.final, 1, "q", "f1"), field(own.final, 2, "a", "f2"));
+  $("editor").appendChild(box);
+}
+
+function setMode(mine) {
+  useOwn = mine;
+  $("ownBtn").classList.toggle("chosen", mine);
+  $("readyBtn").classList.toggle("chosen", !mine);
+  $("ownBox").classList.toggle("hide", !mine);
+  $("readyBox").classList.toggle("hide", mine);
+  $("startBtn").disabled = !mine && $("cats").querySelectorAll(":checked").length !== 5;
+  $("setupError").textContent = "";
+  render();
+}
+$("readyBtn").onclick = () => setMode(false);
+$("ownBtn").onclick = () => setMode(true);
+$("clearBtn").onclick = () => {
+  if (!confirm(TEXT[lang].sure)) return;
+  own = { names: ["", "", "", "", ""], q: Array(25).fill(""), a: Array(25).fill(""), final: ["", "", ""] };
+  saveOwn(); makeEditor(); render();
+};
+
+function startGame(cats) {
+  random(cells).double = true;
+  scores.forEach((v, name) => scores.set(name, 0));
+  Object.assign(state, { rate: "", phase: "board", cats, used: Array(25).fill(false), picker: random(players).name, pick: -1 });
+  send();
+}
+
 $("startBtn").onclick = () => {
+  if (!players.length) { $("setupError").textContent = TEXT[lang].noPlayers; return; }
+  $("setupError").textContent = "";
+  if (useOwn) {
+    const bad = [0, 1, 2, 3, 4].filter(c => !own.names[c].trim() ||
+      VALUES.some((v, row) => !own.q[row * 5 + c].trim() || !own.a[row * 5 + c].trim()));
+    if (bad.length) { $("setupError").textContent = TEXT[lang].missingOwn + " " + bad.map(c => TEXT[lang].category + " " + (c + 1)).join(", "); return; }
+    cells = own.q.map((q, i) => ({ cat: own.names[i % 5], value: VALUES[Math.floor(i / 5)], question: q, answer: own.a[i] }));
+    startGame([...own.names]);
+    return;
+  }
   const cats = [...$("cats").querySelectorAll(":checked")].map(b => b.value);
-  if (cats.length !== 5 || !players.length) return;
+  if (cats.length !== 5) return;
   cells = [];
   VALUES.forEach(v => cats.forEach(cat => {
     const all = QUESTIONS[cat][v];
@@ -447,11 +555,8 @@ $("startBtn").onclick = () => {
     asked.add(q[0]);
     cells.push({ cat, value: v, question: q[0], answer: q[1] });
   }));
-  random(cells).double = true;
   remember();
-  scores.forEach((v, name) => scores.set(name, 0));
-  Object.assign(state, { rate: "", phase: "board", cats, used: Array(25).fill(false), picker: random(players).name, pick: -1 });
-  send();
+  startGame(cats);
 };
 
 function fixScore(name, amount) { scores.set(name, scores.get(name) + amount); send(); }
@@ -461,10 +566,16 @@ function giveTurn(name) { if (state.phase === "board") { state.picker = name; st
 let bets = {}, answers = {};
 
 function startFinal() {
-  const fresh = FINAL.filter(q => !asked.has(q[1]));
-  const q = random(fresh.length ? fresh : FINAL);
-  asked.add(q[1]);
-  remember();
+  let q;
+  if (useOwn && own.final[1].trim() && own.final[2].trim()) q = own.final;
+  else {   // a random question from all the categories
+    const all = Object.entries(QUESTIONS).flatMap(([cat, levels]) =>
+      Object.values(levels).flat().map(x => [cat, x[0], x[1]]));
+    const fresh = all.filter(x => !asked.has(x[1]));
+    q = random(fresh.length ? fresh : all);
+    asked.add(q[1]);
+    remember();
+  }
   bets = {}; answers = {};
   Object.assign(state, { phase: "bet", cat: q[0], question: q[1], answer: q[2], done: [] });
   sound("double");
@@ -529,8 +640,25 @@ function openQuestion(i) {
   Object.assign(state, { phase: "question", cat: c.cat, question: c.question, answer: c.answer,
     double: !!c.double, pick: -1, value: c.double ? c.value * 2 : c.value, winner: "", rightName: "", locked: [] });
   state.used[i] = true;
+  state.shown = 0;   // how many words the players can see
   sound(c.double ? "double" : "open");
-  startClock(15);
+  revealWords();
+}
+
+const WORD_SPEED = 400;   // milliseconds per word, higher = slower
+
+// shows one word at a time, then starts the 15 second timer
+function revealWords() {
+  clearInterval(clock);
+  const total = state.question.split(" ").length;
+  if (state.shown >= total) { startClock(15); return; }
+  state.time = "";
+  send();
+  clock = setInterval(() => {
+    state.shown++;
+    if (state.shown >= total) startClock(15);
+    else send();
+  }, WORD_SPEED);
 }
 
 function startClock(seconds) {
@@ -572,7 +700,7 @@ $("wrongBtn").onclick = () => {
   state.locked.push(name);
   state.winner = "";
   sound("wrong");
-  if (players.some(p => !state.locked.includes(p.name))) startClock(15);
+  if (players.some(p => !state.locked.includes(p.name))) revealWords();   // keeps showing the rest
   else reveal("");
 };
 
@@ -584,7 +712,7 @@ function backToBoard() {
   state.phase = state.used.every(Boolean) ? "over" : "board";
   if (!players.some(p => p.name === state.picker)) state.picker = players.length ? random(players).name : "";
   if (state.phase === "over") {
-    if (typeof FINAL !== "undefined" && players.length) { startFinal(); return; }
+    if (players.length) { startFinal(); return; }
     sound("win");
   }
   send();
