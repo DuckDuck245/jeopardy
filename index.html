@@ -345,7 +345,11 @@ render();
 // ---------- HOST ----------
 let players = [];          // { name, conn }
 const scores = new Map();  // name -> points (kept if someone reconnects)
-const asked = new Set();   // questions already used
+// questions already used (saved in your browser)
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem("jeopardyAsked")) || []; } catch (e) {}
+const asked = new Set(saved);
+function remember() { try { localStorage.setItem("jeopardyAsked", JSON.stringify([...asked])); } catch (e) {} }
 let cells = [], current = -1, clock = null;
 
 function random(list) { return list[Math.floor(Math.random() * list.length)]; }
@@ -438,11 +442,13 @@ $("startBtn").onclick = () => {
   VALUES.forEach(v => cats.forEach(cat => {
     const all = QUESTIONS[cat][v];
     const fresh = all.filter(q => !asked.has(q[0]));
+    if (!fresh.length) all.forEach(q => asked.delete(q[0]));   // all used: start over
     const q = random(fresh.length ? fresh : all);
     asked.add(q[0]);
     cells.push({ cat, value: v, question: q[0], answer: q[1] });
   }));
   random(cells).double = true;
+  remember();
   scores.forEach((v, name) => scores.set(name, 0));
   Object.assign(state, { rate: "", phase: "board", cats, used: Array(25).fill(false), picker: random(players).name, pick: -1 });
   send();
@@ -458,6 +464,7 @@ function startFinal() {
   const fresh = FINAL.filter(q => !asked.has(q[1]));
   const q = random(fresh.length ? fresh : FINAL);
   asked.add(q[1]);
+  remember();
   bets = {}; answers = {};
   Object.assign(state, { phase: "bet", cat: q[0], question: q[1], answer: q[2], done: [] });
   sound("double");
