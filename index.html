@@ -5,24 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeopardy</title>
 <style>
-  body { font-family: Arial, sans-serif; background: #0b1a5c; color: white; text-align: center; padding: 10px; }
-  .box { background: #1430a0; border-radius: 12px; padding: 16px; max-width: 800px; margin: 14px auto; }
-  input, button { font-size: 18px; padding: 10px; margin: 5px; border-radius: 8px; border: none; }
-  button { background: #ffcc33; color: #111; cursor: pointer; }
-  button:disabled { background: #666; color: #bbb; cursor: default; }
-  .corner { position: fixed; top: 10px; }
-  #code { font-size: 28px; letter-spacing: 4px; color: #ffcc33; }
-  #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-  #board div { font-weight: bold; padding: 8px 2px; overflow-wrap: anywhere; }
-  #board button { margin: 0; font-size: 24px; }
-  #question { font-size: 28px; }
-  #answer, #msg { font-size: 24px; color: #ffcc33; }
-  #double { font-size: 40px; color: #ff5ec4; font-weight: bold; }
-  #timer { font-size: 36px; }
-  #buzzBtn { width: 180px; height: 180px; border-radius: 50%; background: #e53935; color: white; font-size: 32px; }
-  #buzzBtn:disabled { background: #666; }
-  #scores span { display: inline-block; background: #0b1a5c; padding: 8px 14px; margin: 4px; border-radius: 8px; }
+  * { box-sizing: border-box; }
+  body { font-family: "Trebuchet MS", Arial, sans-serif; background: #070d2e; color: #f4f6ff; text-align: center; margin: 0; padding: 16px; min-height: 100vh; }
+  h1 { font-size: 46px; letter-spacing: 8px; color: #ffcc4d; margin: 8px 0 16px; }
+  .box { background: #111c56; border: 1px solid #2b3a8c; border-radius: 16px; padding: 20px; max-width: 900px; margin: 14px auto; }
+  #start { max-width: 420px; }
+  hr { border: none; border-top: 1px solid #2b3a8c; margin: 14px 0; }
+  input[maxlength] { width: 100%; font-size: 18px; padding: 12px; margin: 5px 0; border-radius: 10px; border: 1px solid #3d4fb0; background: #070d2e; color: white; text-align: center; }
+  input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; }
+  #cats label { display: inline-block; background: #1b2a78; padding: 10px 14px; margin: 5px; border-radius: 10px; cursor: pointer; }
+  button { font: bold 18px "Trebuchet MS", Arial, sans-serif; padding: 12px 20px; margin: 5px; border-radius: 10px; border: none; background: #ffcc4d; color: #1a1600; cursor: pointer; }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { cursor: default; }
+  .corner { position: fixed; top: 10px; font-size: 14px; padding: 8px 12px; background: #1b2a78; color: white; }
+  #code { font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #ffcc4d; }
+  #msg { font-size: 24px; color: #ffcc4d; }
+  #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 12px; background: #04081f; }
+  #board div { display: flex; align-items: center; justify-content: center; background: #1b2a78; border-radius: 8px; min-height: 56px; padding: 4px; font-weight: bold; text-transform: uppercase; font-size: 15px; overflow-wrap: anywhere; }
+  #board button { margin: 0; padding: 0; height: 68px; font-size: 30px; background: #2438a8; color: #ffcc4d; border: 3px solid transparent; text-shadow: 2px 2px 0 #000; }
+  #board button.used { background: #0b1238; }
+  #board button.picked { background: #ffcc4d; color: #1a1600; text-shadow: none; border-color: white; animation: glow 0.8s infinite alternate; }
+  @keyframes glow { from { box-shadow: 0 0 4px #ffcc4d; } to { box-shadow: 0 0 22px #ffcc4d; } }
+  #qinfo { color: #aab4f0; text-transform: uppercase; letter-spacing: 2px; }
+  #question { font-size: 32px; line-height: 1.35; }
+  #answer { font-size: 26px; color: #7dffa0; }
+  #double { font-size: 40px; color: #ff7ad1; font-weight: bold; }
+  #timer { font-size: 44px; font-weight: bold; color: #ffcc4d; }
+  #rightBtn { background: #4cd471; }
+  #wrongBtn { background: #ff6b6b; }
+  #buzzBtn { width: 180px; height: 180px; border-radius: 50%; background: #e0453f; color: white; font-size: 32px; box-shadow: 0 8px 0 #8e211d; }
+  #buzzBtn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 #8e211d; }
+  #buzzBtn:disabled { background: #454b6b; box-shadow: 0 8px 0 #2b2f45; color: #999; }
+  #scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #scores span { background: #1b2a78; padding: 10px 16px; border-radius: 10px; border: 2px solid transparent; font-weight: bold; }
+  #scores span.turn { border-color: #ffcc4d; }
   .hide { display: none !important; }
+  #rateBtns button { width: 52px; background: #1b2a78; color: white; }
+  #rateBtns button.chosen { background: #ffcc4d; color: #1a1600; }
+  #results div { text-align: left; margin: 8px 0; padding: 10px; background: #1b2a78; border-radius: 10px; }
+  #scores button { font-size: 14px; padding: 2px 8px; margin: 0 0 0 6px; }
+  #scores .pick { cursor: pointer; }
+  #podium div { font-size: 26px; margin: 8px; }
+  #podium div:first-child { font-size: 38px; color: #ffcc4d; }
+  .judge { margin: 10px; font-size: 20px; }
+  @media (max-width: 600px) { #board { gap: 4px; padding: 6px; } #board div { font-size: 10px; } #board button { font-size: 18px; height: 48px; } }
 </style>
 </head>
 <body>
@@ -67,6 +93,34 @@
     </div>
   </div>
 
+  <div class="box hide" id="final">
+    <p id="fcat"></p>
+    <p id="fquestion" style="font-size:30px"></p>
+    <p id="fanswer" style="font-size:24px;color:#7dffa0"></p>
+    <div id="ftimer" style="font-size:40px;color:#ffcc4d"></div>
+    <div id="fform">
+      <input id="finput" maxlength="40">
+      <button id="fsend" data-t="lockIn"></button>
+    </div>
+    <p id="fdone"></p>
+    <div id="judges"></div>
+    <button id="fnext" data-t="showQ"></button>
+  </div>
+
+  <div class="box hide" id="podium"></div>
+
+  <div class="box hide" id="rate">
+    <div data-t="rateTitle"></div>
+    <p id="rateQ" style="color:#aab4f0"></p>
+    <div id="rateBtns"></div>
+  </div>
+
+  <div class="box hide" id="ratings">
+    <h2 data-t="ratings"></h2>
+    <div id="results"></div>
+    <button id="copyBtn" data-t="copy"></button>
+  </div>
+
   <button id="againBtn" class="hide" data-t="again"></button>
   <div class="box" id="scores"></div>
 </div>
@@ -83,32 +137,42 @@ const TEXT = {
         notFound: "No game with that code.", lost: "Lost the connection. Reload the page.",
         error: "Something went wrong. Reload and try again.", noFile: "questions.js is missing.",
         pick5: "Pick 5 categories", start: "Start game", waitStart: "Wait for the host to start.",
-        picks: "picks a question", you: "Your turn! Tell the host what you want.",
+        picks: "picks a question", you: "Your turn! Click a question.",
         buzzNow: "Buzz now!", buzzed: "buzzed first!", timeUp: "Time's up!", noOne: "No one got it.",
         correct: "is correct!", answerIs: "Answer", double: "DOUBLE POINTS!", right: "Right", wrong: "Wrong",
         skip: "Skip", back: "Back to board", show: "Show board", hide: "Hide board",
-        over: "Game over! Winner:", again: "New game" },
+        over: "Game over! Winner:", again: "New game", final: "FINAL ROUND", bet: "Your bet", answerNow: "Your answer",
+        lockIn: "Lock in", showQ: "Show question", locked: "Locked in:", checking: "The host is checking the answers.",
+        rateTitle: "Rate that question (0 = bad, 5 = great)", ratings: "Question ratings (worst first)", copy: "Copy list" },
   sv: { host: "Starta ett spel", join: "Gå med", name: "Ditt namn", code: "Rumskod", roomCode: "Rumskod",
         connecting: "Ansluter...", missing: "Skriv ditt namn och koden med 4 bokstäver.", full: "Spelet är fullt.",
         notFound: "Inget spel med den koden.", lost: "Tappade anslutningen. Ladda om sidan.",
         error: "Något gick fel. Ladda om och försök igen.", noFile: "questions.js saknas.",
         pick5: "Välj 5 kategorier", start: "Starta spelet", waitStart: "Vänta på att värden startar.",
-        picks: "väljer en fråga", you: "Din tur! Säg till värden vad du vill ha.",
+        picks: "väljer en fråga", you: "Din tur! Klicka på en fråga.",
         buzzNow: "Tryck nu!", buzzed: "tryckte först!", timeUp: "Tiden är ute!", noOne: "Ingen klarade den.",
         correct: "svarade rätt!", answerIs: "Svar", double: "DUBBLA POÄNG!", right: "Rätt", wrong: "Fel",
         skip: "Hoppa över", back: "Till brädet", show: "Visa brädet", hide: "Dölj brädet",
-        over: "Spelet är slut! Vinnare:", again: "Nytt spel" }
+        over: "Spelet är slut! Vinnare:", again: "Nytt spel", final: "FINALRUNDAN", bet: "Din insats", answerNow: "Ditt svar",
+        lockIn: "Lås in", showQ: "Visa frågan", locked: "Klara:", checking: "Värden kollar svaren.",
+        rateTitle: "Betygsätt frågan (0 = dålig, 5 = jättebra)", ratings: "Betyg på frågorna (sämst först)", copy: "Kopiera listan" }
 };
 const VALUES = [100, 200, 300, 400, 500];
 const PREFIX = "friends-jeopardy-7q-";
 const MAX_PLAYERS = 10;
 const $ = id => document.getElementById(id);
 let lang = "en", statusKey = "", isHost = false, state = null;
+let sendPick = () => {};
+let sendFinal = () => {}, sentFor = "";
+let sendRating = () => {};
+const myRatings = {};          // question -> my pick (players)
+const ratings = new Map();     // question -> Map(name -> pick)  (only the host has this)
 let showBoard = false, wasMyTurn = false, muted = false, audio = null;
 
 // ---------- SOUNDS ----------
 const SOUNDS = { open: [392], buzz: [440, 523], right: [392, 494, 587], wrong: [294, 220],
-                 time: [262, 262], double: [392, 494, 587, 784] };
+                 time: [262, 262], double: [392, 494, 587, 784],
+                 win: [392, 494, 587, 784, 587, 784] };
 const VOLUME = 0.05;   // lower = quieter
 function unlockAudio() {
   if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -153,8 +217,11 @@ function render() {
   show("start", false);
   show("game", true);
   show("setup", isHost && s.phase === "lobby");
-  show("boardBtn", !isHost && s.phase !== "lobby" && s.phase !== "over");
-  show("board", isHost ? s.phase === "board" : showBoard && s.phase !== "lobby" && s.phase !== "over");
+  const inFinal = ["bet", "final", "judge"].includes(s.phase);
+  show("boardBtn", !isHost && (s.phase === "board" || inQuestion));
+  show("board", isHost ? s.phase === "board" : showBoard && (s.phase === "board" || inQuestion));
+  show("final", inFinal);
+  show("podium", s.phase === "over");
   show("qbox", inQuestion);
   show("againBtn", isHost && s.phase === "over");
   $("boardBtn").textContent = showBoard ? t.hide : t.show;
@@ -166,7 +233,14 @@ function render() {
   if (s.phase === "question") msg = s.winner ? s.winner + " " + t.buzzed : t.buzzNow;
   if (s.phase === "question" && s.winner && s.time === 0) msg = s.winner + ": " + t.timeUp;
   if (s.phase === "reveal") msg = s.rightName ? s.rightName + " " + t.correct : t.noOne;
-  if (s.phase === "over") msg = t.over + " " + s.champion;
+  if (inFinal) msg = t.final;
+  if (s.phase === "judge" && !isHost) msg = t.checking;
+  if (s.phase === "over") {
+    const ranked = [...s.players].sort((a, b) => b.score - a.score);
+    msg = ranked.length ? t.over + " " + ranked.filter(p => p.score === ranked[0].score).map(p => p.name).join(" & ") : "";
+    $("podium").innerHTML = "";
+    ranked.slice(0, 3).forEach((p, i) => $("podium").appendChild(el("div", ["🥇", "🥈", "🥉"][i] + " " + p.name + ": " + p.score)));
+  }
   $("msg").textContent = msg;
 
   const board = $("board");
@@ -176,8 +250,10 @@ function render() {
     VALUES.forEach((v, row) => s.cats.forEach((c, col) => {
       const i = row * 5 + col;
       const b = el("button", s.used[i] ? "" : v);
-      b.disabled = !isHost || s.used[i];
-      b.onclick = () => openQuestion(i);
+      b.disabled = s.used[i] || !(isHost || myTurn);
+      if (s.used[i]) b.className = "used";
+      else if (s.pick === i) b.className = "picked";
+      b.onclick = () => isHost ? openQuestion(i) : sendPick(i);
       board.appendChild(b);
     }));
   }
@@ -198,9 +274,69 @@ function render() {
     show("backBtn", s.phase === "reveal");
   }
 
+  if (inFinal) drawFinal(s, t, show);
+
+  show("rate", !isHost && !!s.rate && ["reveal", "board", "bet", "over"].includes(s.phase));
+  $("rateQ").textContent = s.rate;
+  $("rateBtns").innerHTML = "";
+  [5, 4, 3, 2, 1, 0].forEach(n => {
+    const b = el("button", n);
+    if (myRatings[s.rate] === n) b.className = "chosen";
+    b.onclick = () => { myRatings[s.rate] = n; sendRating(s.rate, n); render(); };
+    $("rateBtns").appendChild(b);
+  });
+
+  show("ratings", isHost && s.phase === "over" && ratings.size > 0);
+  if (isHost && s.phase === "over") {
+    $("results").innerHTML = "";
+    ratingList().forEach(line => $("results").appendChild(el("div", line)));
+  }
+
   $("scores").innerHTML = "";
-  s.players.forEach(p => $("scores").appendChild(el("span", p.name + ": " + p.score)));
+  s.players.forEach(p => {
+    const chip = el("span", p.name + ": " + p.score);
+    if (p.name === s.picker && s.phase !== "over") chip.className = "turn";
+    if (isHost && s.phase !== "lobby") {
+      chip.classList.add("pick");
+      chip.onclick = () => giveTurn(p.name);
+      [-100, 100].forEach(n => {
+        const b = el("button", (n > 0 ? "+" : "") + n);
+        b.onclick = e => { e.stopPropagation(); fixScore(p.name, n); };
+        chip.appendChild(b);
+      });
+    }
+    $("scores").appendChild(chip);
+  });
+  $("scores").classList.toggle("hide", !s.players.length);
 }
+
+function drawFinal(s, t, show) {
+  const done = s.done.includes(s.you);
+  const typing = !isHost && !done && (s.phase === "bet" || s.phase === "final");
+  $("fcat").textContent = s.cat;
+  $("fquestion").textContent = s.phase === "bet" ? "" : s.question;
+  $("fanswer").textContent = s.answer ? t.answerIs + ": " + s.answer : "";
+  $("ftimer").textContent = s.phase === "judge" ? "" : s.time;
+  $("fdone").textContent = s.phase === "judge" ? "" : t.locked + " " + s.done.join(", ");
+  show("fform", typing);
+  show("fnext", isHost && s.phase === "bet");
+  show("judges", isHost && s.phase === "judge");
+  if (!typing) return;
+  if (sentFor !== s.phase + s.question) {   // new step: empty the box
+    sentFor = s.phase + s.question;
+    $("finput").value = "";
+  }
+  const me = s.players.find(p => p.name === s.you);
+  $("finput").placeholder = s.phase === "bet" ? t.bet + " (0-" + Math.max(me.score, 500) + ")" : t.answerNow;
+  if (s.time <= 2) sendFinal();   // send what is typed before time runs out
+}
+
+function ratingList() {
+  const average = m => [...m.values()].reduce((a, b) => a + b, 0) / m.size;
+  return [...ratings].sort((a, b) => average(a[1]) - average(b[1])).map(([q, m]) =>
+    average(m).toFixed(1) + "  |  " + q + "  |  " + [...m].map(([name, n]) => name + ": " + n).join(", "));
+}
+$("copyBtn").onclick = () => navigator.clipboard.writeText(ratingList().join("\n"));
 
 $("lang").onclick = () => { lang = lang === "en" ? "sv" : "en"; render(); };
 $("boardBtn").onclick = () => { showBoard = !showBoard; render(); };
@@ -216,7 +352,7 @@ function random(list) { return list[Math.floor(Math.random() * list.length)]; }
 
 function send() {
   state.players = players.map(p => ({ name: p.name, score: scores.get(p.name) }));
-  players.forEach(p => p.conn.send({ type: "state", state: { ...state, you: p.name, answer: state.phase === "reveal" ? state.answer : "" } }));
+  players.forEach(p => p.conn.send({ type: "state", state: { ...state, you: p.name, answer: ["reveal", "judge", "over"].includes(state.phase) ? state.answer : "" } }));
   render();
 }
 function sound(name) { play(name); players.forEach(p => p.conn.send({ type: "sound", name })); }
@@ -232,7 +368,7 @@ function hostGame() {
 
   peer.on("open", () => {
     isHost = true;
-    state = { code, phase: "lobby", cats: [], used: [], players: [], locked: [], picker: "", winner: "", answer: "" };
+    state = { code, phase: "lobby", cats: [], used: [], players: [], locked: [], done: [], rate: "", picker: "", winner: "", answer: "", pick: -1 };
     makeCategoryList();
     window.onbeforeunload = () => true;   // warns before closing the game by mistake
     setStatus("");
@@ -246,6 +382,17 @@ function hostGame() {
         sound("buzz");
         startClock(10);
       }
+      if (msg.type === "pick" && player && state.phase === "board" && player.name === state.picker && state.used[msg.index] === false) {
+        state.pick = msg.index;
+        play("buzz");
+        send();
+      }
+      if (msg.type === "rate" && player && msg.question === state.rate && [0, 1, 2, 3, 4, 5].includes(msg.stars)) {
+        if (!ratings.has(state.rate)) ratings.set(state.rate, new Map());
+        ratings.get(state.rate).set(player.name, msg.stars);
+        render();   // nothing is sent to the players
+      }
+      if (msg.type === "final" && player && msg.phase === state.phase) submitFinal(player.name, msg.value);
       if (msg.type !== "join" || player) return;
       if (players.length >= MAX_PLAYERS) { conn.send({ type: "full" }); return; }
       const base = String(msg.name).slice(0, 15);
@@ -258,7 +405,11 @@ function hostGame() {
     conn.on("close", () => {
       players = players.filter(p => p.conn !== conn);
       if (state.phase === "board" && !players.some(p => p.name === state.picker)) state.picker = players.length ? random(players).name : "";
-      send();
+      if (!players.some(p => p.name === state.picker)) state.pick = -1;
+      if (state.phase === "judge") {
+        [...$("judges").children].forEach(r => { if (!players.some(p => p.name === r.dataset.name)) r.remove(); });
+        checkJudged();
+      } else send();
     });
   });
 
@@ -293,15 +444,83 @@ $("startBtn").onclick = () => {
   }));
   random(cells).double = true;
   scores.forEach((v, name) => scores.set(name, 0));
-  Object.assign(state, { phase: "board", cats, used: Array(25).fill(false), picker: random(players).name });
+  Object.assign(state, { rate: "", phase: "board", cats, used: Array(25).fill(false), picker: random(players).name, pick: -1 });
   send();
 };
+
+function fixScore(name, amount) { scores.set(name, scores.get(name) + amount); send(); }
+function giveTurn(name) { if (state.phase === "board") { state.picker = name; state.pick = -1; send(); } }
+
+// ---------- FINAL ROUND ----------
+let bets = {}, answers = {};
+
+function startFinal() {
+  const fresh = FINAL.filter(q => !asked.has(q[1]));
+  const q = random(fresh.length ? fresh : FINAL);
+  asked.add(q[1]);
+  bets = {}; answers = {};
+  Object.assign(state, { phase: "bet", cat: q[0], question: q[1], answer: q[2], done: [] });
+  sound("double");
+  startClock(30);
+}
+
+function showFinalQuestion() {
+  if (state.phase !== "bet") return;
+  Object.assign(state, { phase: "final", done: [] });
+  sound("open");
+  startClock(45);
+}
+
+function judgeFinal() {
+  clearInterval(clock);
+  state.phase = "judge";
+  $("judges").innerHTML = "";
+  players.forEach(p => {
+    const name = p.name, bet = bets[name] || 0;
+    const row = el("div", name + ": \"" + (answers[name] || "-") + "\" (" + bet + ") ");
+    row.className = "judge";
+    row.dataset.name = name;
+    [["right", 1], ["wrong", -1]].forEach(([key, sign]) => {
+      const b = el("button", TEXT[lang][key]);
+      b.id = key + "Btn";
+      b.onclick = () => {
+        scores.set(name, scores.get(name) + sign * bet);
+        sound(key);
+        row.remove();
+        checkJudged();
+      };
+      row.appendChild(b);
+    });
+    $("judges").appendChild(row);
+  });
+  send();
+  checkJudged();
+}
+
+function checkJudged() {
+  if (!$("judges").children.length && state.phase === "judge") { state.phase = "over"; state.rate = state.question; sound("win"); }
+  send();
+}
+
+function submitFinal(name, value) {
+  if (state.done.includes(name)) return;
+  if (state.phase === "bet") {
+    const max = Math.max(scores.get(name), 500);
+    bets[name] = Math.min(max, Math.max(0, Math.floor(Number(value)) || 0));
+  } else if (state.phase === "final") answers[name] = String(value).slice(0, 40);
+  else return;
+  state.done.push(name);
+  send();
+  if (players.every(p => state.done.includes(p.name))) state.phase === "bet" ? showFinalQuestion() : judgeFinal();
+}
+
+$("fnext").onclick = showFinalQuestion;
 
 function openQuestion(i) {
   const c = cells[i];
   current = i;
   Object.assign(state, { phase: "question", cat: c.cat, question: c.question, answer: c.answer,
-    double: !!c.double, value: c.double ? c.value * 2 : c.value, winner: "", rightName: "", locked: [] });
+    double: !!c.double, pick: -1, value: c.double ? c.value * 2 : c.value, winner: "", rightName: "", locked: [] });
   state.used[i] = true;
   sound(c.double ? "double" : "open");
   startClock(15);
@@ -316,14 +535,16 @@ function startClock(seconds) {
     if (state.time > 0) { send(); return; }
     clearInterval(clock);
     sound("time");
-    if (state.winner) send();   // the host decides Right or Wrong
+    if (state.phase === "bet") showFinalQuestion();
+    else if (state.phase === "final") judgeFinal();
+    else if (state.winner) send();   // the host decides Right or Wrong
     else reveal("");
   }, 1000);
 }
 
 function reveal(rightName) {
   clearInterval(clock);
-  Object.assign(state, { phase: "reveal", rightName, winner: "" });
+  Object.assign(state, { phase: "reveal", rightName, winner: "", rate: state.question });
   send();
 }
 
@@ -334,6 +555,7 @@ $("rightBtn").onclick = () => {
   state.picker = name;
   sound("right");
   reveal(name);
+  clock = setTimeout(backToBoard, 3000);   // shows the answer for 3 seconds
 };
 
 $("wrongBtn").onclick = () => {
@@ -349,15 +571,18 @@ $("wrongBtn").onclick = () => {
 
 $("skipBtn").onclick = () => reveal("");
 
-$("backBtn").onclick = () => {
+function backToBoard() {
+  clearTimeout(clock);
+  if (state.phase !== "reveal") return;
   state.phase = state.used.every(Boolean) ? "over" : "board";
   if (!players.some(p => p.name === state.picker)) state.picker = players.length ? random(players).name : "";
   if (state.phase === "over") {
-    const best = Math.max(...players.map(p => scores.get(p.name)));
-    state.champion = players.filter(p => scores.get(p.name) === best).map(p => p.name).join(" & ");
+    if (typeof FINAL !== "undefined" && players.length) { startFinal(); return; }
+    sound("win");
   }
   send();
-};
+}
+$("backBtn").onclick = backToBoard;
 
 $("againBtn").onclick = () => { Object.assign(state, { phase: "lobby", cats: [] }); send(); };
 
@@ -381,11 +606,19 @@ function joinGame() {
     });
     conn.on("close", () => { if (!full) setStatus("lost"); });
 
+    sendPick = i => conn.send({ type: "pick", index: i });
+    sendRating = (question, stars) => { if (conn.open) conn.send({ type: "rate", question, stars }); };
+    sendFinal = () => {
+      if (conn.open && !state.done.includes(state.you)) conn.send({ type: "final", phase: state.phase, value: $("finput").value });
+    };
+    $("fsend").onclick = sendFinal;
+    $("finput").onkeydown = e => { if (e.key === "Enter") sendFinal(); };
+
     const buzz = () => {
       if (conn.open && state && state.phase === "question" && !state.winner) conn.send({ type: "buzz" });
     };
     $("buzzBtn").onclick = buzz;
-    document.onkeydown = e => { if (e.code === "Space" && state) { e.preventDefault(); if (!e.repeat) buzz(); } };
+    document.onkeydown = e => { if (e.code === "Space" && state && state.phase === "question") { e.preventDefault(); if (!e.repeat) buzz(); } };
   });
 
   peer.on("error", err => {
