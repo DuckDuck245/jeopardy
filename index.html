@@ -4,58 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeopardy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+  :root { --bg: #060a24; --card: rgba(20, 30, 90, 0.72); --line: rgba(130, 150, 255, 0.22); --blue: #2036b8; --gold: #ffc940; --soft: #aab4ee; }
   * { box-sizing: border-box; }
-  body { font-family: "Trebuchet MS", Arial, sans-serif; background: #070d2e; color: #f4f6ff; text-align: center; margin: 0; padding: 16px; min-height: 100vh; }
-  h1 { font-size: 46px; letter-spacing: 8px; color: #ffcc4d; margin: 8px 0 16px; }
-  .box { background: #111c56; border: 1px solid #2b3a8c; border-radius: 16px; padding: 20px; max-width: 900px; margin: 14px auto; }
+  body { font-family: Inter, system-ui, sans-serif; color: #f4f6ff; text-align: center; margin: 0; padding: 20px 16px 40px; min-height: 100vh;
+         background: radial-gradient(ellipse at 50% -10%, #24369e 0%, #0d1550 40%, var(--bg) 75%) fixed; }
+  h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 62px; letter-spacing: 10px; color: var(--gold); margin: 6px 0 20px; text-shadow: 0 4px 0 #8a5a00, 0 10px 30px rgba(255, 201, 64, 0.25); }
+  h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: 2px; margin-top: 0; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; max-width: 940px; margin: 16px auto; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); }
   #start { max-width: 420px; }
-  hr { border: none; border-top: 1px solid #2b3a8c; margin: 14px 0; }
-  input[maxlength] { width: 100%; font-size: 18px; padding: 12px; margin: 5px 0; border-radius: 10px; border: 1px solid #3d4fb0; background: #070d2e; color: white; text-align: center; }
-  input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; }
-  #cats label { display: inline-block; background: #1b2a78; padding: 10px 14px; margin: 5px; border-radius: 10px; cursor: pointer; }
-  button { font: bold 18px "Trebuchet MS", Arial, sans-serif; padding: 12px 20px; margin: 5px; border-radius: 10px; border: none; background: #ffcc4d; color: #1a1600; cursor: pointer; }
-  button:hover:not(:disabled) { filter: brightness(1.12); }
-  button:disabled { cursor: default; }
-  .corner { position: fixed; top: 10px; font-size: 14px; padding: 8px 12px; background: #1b2a78; color: white; }
-  #code { font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #ffcc4d; }
-  #msg { font-size: 24px; color: #ffcc4d; }
-  #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 12px; background: #04081f; }
-  #board div { display: flex; align-items: center; justify-content: center; background: #1b2a78; border-radius: 8px; min-height: 56px; padding: 4px; font-weight: bold; text-transform: uppercase; font-size: 15px; overflow-wrap: anywhere; }
-  #board button { margin: 0; padding: 0; height: 68px; font-size: 30px; background: #2438a8; color: #ffcc4d; border: 3px solid transparent; text-shadow: 2px 2px 0 #000; }
-  #board button.used { background: #0b1238; }
-  #board button.picked { background: #ffcc4d; color: #1a1600; text-shadow: none; border-color: white; animation: glow 0.8s infinite alternate; }
-  @keyframes glow { from { box-shadow: 0 0 4px #ffcc4d; } to { box-shadow: 0 0 22px #ffcc4d; } }
-  #qinfo { color: #aab4f0; text-transform: uppercase; letter-spacing: 2px; }
-  #question { font-size: 32px; line-height: 1.35; min-height: 90px; }
-  #buzzInfo { font-size: 26px; color: #ffcc4d; font-weight: bold; min-height: 34px; margin: 10px 0; }
-  #answer { font-size: 26px; color: #7dffa0; }
-  #double { font-size: 40px; color: #ff7ad1; font-weight: bold; }
-  #timer { font-size: 44px; font-weight: bold; color: #ffcc4d; }
-  #rightBtn { background: #4cd471; }
-  #wrongBtn { background: #ff6b6b; }
-  #buzzBtn { width: 180px; height: 180px; border-radius: 50%; background: #e0453f; color: white; font-size: 32px; box-shadow: 0 8px 0 #8e211d; }
-  #buzzBtn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 #8e211d; }
-  #buzzBtn:disabled { background: #454b6b; box-shadow: 0 8px 0 #2b2f45; color: #999; }
-  #scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  #scores span { background: #1b2a78; padding: 10px 16px; border-radius: 10px; border: 2px solid transparent; font-weight: bold; }
-  #scores span.turn { border-color: #ffcc4d; }
-  .hide { display: none !important; }
-  .mode { background: #1b2a78; color: white; }
-  .mode.chosen { background: #ffcc4d; color: #1a1600; }
-  #editor details { background: #1b2a78; border-radius: 10px; padding: 10px; margin: 8px 0; text-align: left; }
-  #editor summary { cursor: pointer; font-weight: bold; }
-  #editor input { width: 100%; font-size: 16px; padding: 8px; margin: 3px 0; border-radius: 8px; border: 1px solid #3d4fb0; background: #070d2e; color: white; }
-  #editor .row { display: grid; grid-template-columns: 40px 2fr 1fr; gap: 6px; align-items: center; }
-  #rateBtns button { width: 52px; background: #1b2a78; color: white; }
-  #rateBtns button.chosen { background: #ffcc4d; color: #1a1600; }
-  #results div { text-align: left; margin: 8px 0; padding: 10px; background: #1b2a78; border-radius: 10px; }
-  #scores button { font-size: 14px; padding: 2px 8px; margin: 0 0 0 6px; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
+  input[maxlength], #editor input { width: 100%; font: 600 17px Inter, system-ui, sans-serif; padding: 13px; margin: 5px 0; border-radius: 12px; border: 1px solid var(--line); background: rgba(4, 8, 30, 0.8); color: white; text-align: center; outline: none; }
+  input[maxlength]:focus, #editor input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 201, 64, 0.25); }
+  #joinCode { text-transform: uppercase; letter-spacing: 4px; }
+  #joinCode::placeholder { text-transform: none; letter-spacing: 0; }
+  button { font: 800 16px Inter, system-ui, sans-serif; padding: 12px 22px; margin: 5px; border-radius: 12px; border: none; background: linear-gradient(#ffd766, #f5b417); color: #241800; cursor: pointer; box-shadow: 0 3px 0 #9a6b00; transition: transform 0.1s, filter 0.15s; }
+  button:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #9a6b00; }
+  button:disabled { cursor: default; opacity: 0.9; }
+  button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+  #start #hostBtn, #joinBtn { width: 100%; margin: 5px 0; }
+  .corner { position: fixed; top: 12px; z-index: 5; font-size: 13px; padding: 9px 14px; background: var(--card); color: white; border: 1px solid var(--line); box-shadow: none; }
+  #leaveBtn, .mode { background: rgba(255, 255, 255, 0.08); color: white; border: 1px solid var(--line); box-shadow: none; }
+  .mode.chosen { background: var(--gold); color: #241800; }
+  #code { display: inline-block; font-family: Anton, Impact, sans-serif; font-size: 28px; letter-spacing: 8px; padding: 2px 8px 2px 16px; margin-left: 6px; vertical-align: middle; color: var(--gold); border: 2px dashed rgba(255, 201, 64, 0.5); border-radius: 12px; }
+  #msg { font-size: 22px; font-weight: 800; color: var(--gold); min-height: 27px; }
+  #cats label { display: inline-block; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); padding: 12px 16px; margin: 5px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+  #cats label:has(:checked) { border-color: var(--gold); background: rgba(255, 201, 64, 0.16); }
+  input[type=checkbox] { width: 17px; height: 17px; vertical-align: -3px; accent-color: var(--gold); }
+  #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; padding: 14px; background: rgba(2, 5, 22, 0.85); }
+  #board div { display: flex; align-items: center; justify-content: center; background: linear-gradient(#2a42c4, #1b2c94); border-bottom: 4px solid var(--gold); border-radius: 10px; min-height: 66px; padding: 6px; font-family: Anton, Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 19px; overflow-wrap: anywhere; }
+  #board button { margin: 0; padding: 0; height: 74px; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 36px; letter-spacing: 1px; background: linear-gradient(#2943cc, #192a96); color: var(--gold); border: 2px solid rgba(255, 255, 255, 0.08); text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55); box-shadow: none; }
+  #board button:hover:not(:disabled) { border-color: var(--gold); transform: scale(1.04); }
+  #board button.used { background: rgba(30, 42, 110, 0.25); border-color: transparent; }
+  #board button.picked { background: var(--gold); color: #241800; text-shadow: none; border-color: white; animation: glow 0.8s infinite alternate; }
+  @keyframes glow { from { box-shadow: 0 0 4px var(--gold); } to { box-shadow: 0 0 24px var(--gold); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+  #qbox, #final, #podium, #setup { animation: rise 0.35s ease-out; }
+  #qbox, #final { background: linear-gradient(#1c2fa0, #111d6c); }
+  #qinfo, #fcat { display: inline-block; color: var(--gold); border: 1px solid rgba(255, 201, 64, 0.45); border-radius: 30px; padding: 6px 18px; margin: 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; }
+  #question, #fquestion { font-size: 32px !important; font-weight: 800; line-height: 1.35; min-height: 90px; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+  #answer, #fanswer { font-size: 26px !important; font-weight: 800; color: #7dffa0; }
+  #double { font-family: Anton, Impact, sans-serif; font-size: 46px; letter-spacing: 3px; color: #ff7ad1; margin-bottom: 10px; animation: rise 0.4s, pulse 0.7s 0.4s 3 alternate; }
+  @keyframes pulse { to { transform: scale(1.1); } }
+  #timer:not(:empty), #ftimer:not(:empty) { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--gold); background: rgba(4, 8, 30, 0.6); font-family: Anton, Impact, sans-serif; font-size: 32px !important; color: var(--gold); margin: 6px; }
+  #buzzInfo { font-size: 24px; color: var(--gold); font-weight: 800; min-height: 32px; margin: 10px 0 16px; }
+  #rightBtn { background: linear-gradient(#63e68a, #2fbd5c); box-shadow: 0 3px 0 #1a7a39; }
+  #wrongBtn { background: linear-gradient(#ff8585, #ee4d4d); box-shadow: 0 3px 0 #9c2424; }
+  #buzzBtn { width: 190px; height: 190px; border-radius: 50%; border: 8px solid rgba(255, 255, 255, 0.14); background: radial-gradient(circle at 50% 30%, #ff7a72, #d92d27); color: white; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 40px; letter-spacing: 3px; box-shadow: 0 10px 0 #7d1a17, 0 0 40px rgba(255, 80, 70, 0.45); }
+  #buzzBtn:active:not(:disabled) { transform: translateY(8px); box-shadow: 0 2px 0 #7d1a17; }
+  #buzzBtn:disabled { background: #3b4266; box-shadow: 0 10px 0 #232840; color: #8b90ac; }
+  #scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  #scores span { display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, 0.07); padding: 10px 18px; border-radius: 40px; border: 2px solid var(--line); font-weight: 800; }
+  #scores span.turn { border-color: var(--gold); background: rgba(255, 201, 64, 0.16); }
+  #scores button { font-size: 12px; padding: 4px 9px; margin: 0 0 0 5px; border-radius: 20px; box-shadow: none; }
   #scores .pick { cursor: pointer; }
-  #podium div { font-size: 26px; margin: 8px; }
-  #podium div:first-child { font-size: 38px; color: #ffcc4d; }
+  #rateBtns button { width: 50px; padding: 12px 0; background: rgba(255, 255, 255, 0.09); color: white; box-shadow: none; }
+  #rateBtns button.chosen { background: var(--gold); color: #241800; }
+  #results div, #editor details { text-align: left; margin: 8px 0; padding: 12px 14px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); border-radius: 12px; }
+  #editor summary { cursor: pointer; font-weight: 800; }
+  #editor .row { display: grid; grid-template-columns: 40px 2fr 1fr; gap: 6px; align-items: center; }
+  #podium div { font-size: 24px; font-weight: 800; margin: 10px auto; max-width: 420px; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); }
+  #podium div:first-child { font-size: 34px; background: linear-gradient(#ffd766, #f5b417); color: #241800; box-shadow: 0 0 40px rgba(255, 201, 64, 0.45); }
   .judge { margin: 10px; font-size: 20px; }
-  @media (max-width: 600px) { #board { gap: 4px; padding: 6px; } #board div { font-size: 10px; } #board button { font-size: 18px; height: 48px; } }
+  #status { color: var(--soft); font-weight: 600; }
+  .hide { display: none !important; }
+  html { background: var(--bg); }
+  h1 { font-size: 46px; margin: 0 0 8px; }
+  p { margin: 10px 0; }
+  .box { margin: 10px auto; }
+  #msg { min-height: 0; margin: 6px 0; }
+  #msg:empty { display: none; }
+  #board div { min-height: 50px; }
+  #board button { height: 62px; font-size: 32px; }
+  #leaveBtn { font-size: 12px; padding: 6px 12px; margin-left: 10px; }
+  #question, #fquestion { min-height: 70px; }
+  @media (max-width: 600px) { h1 { font-size: 40px; margin-top: 46px; } .box { padding: 14px; } #board { gap: 4px; padding: 6px; } #board div { font-size: 10px; min-height: 46px; letter-spacing: 0; } #board button { font-size: 20px; height: 50px; } #question, #fquestion { font-size: 23px !important; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -74,6 +101,7 @@
 
 <div id="game" class="hide">
   <div><span data-t="roomCode"></span>: <span id="code"></span></div>
+  <button id="leaveBtn" class="hide" data-t="leave"></button>
   <p id="msg"></p>
 
   <div class="box hide" id="setup">
@@ -161,7 +189,7 @@ const TEXT = {
         skip: "Skip", back: "Back to board", show: "Show board", hide: "Hide board",
         over: "Game over! Winner:", again: "New game", final: "FINAL ROUND", bet: "Your bet", answerNow: "Your answer",
         lockIn: "Lock in", showQ: "Show question", locked: "Locked in:", checking: "The host is checking the answers.",
-        rateTitle: "Rate that question (0 = bad, 5 = great)", ratings: "Question ratings (worst first)", copy: "Copy list",
+        rateTitle: "Rate that question (0 = bad, 5 = great)", ratings: "Question ratings (worst first)", copy: "Copy list", leave: "Leave game", sureLeave: "Leave the game?", sureKick: "Kick this player?", kicked: "The host removed you from the game.",
         ready: "Ready-made questions", own: "My own questions", clear: "Clear my questions", sure: "Delete all your questions?",
         ownHelp: "Fill in everything. It saves by itself. The final question can be left empty.",
         missingOwn: "Something is empty in:", noPlayers: "Wait for at least one player to join.",
@@ -177,7 +205,7 @@ const TEXT = {
         skip: "Hoppa över", back: "Till brädet", show: "Visa brädet", hide: "Dölj brädet",
         over: "Spelet är slut! Vinnare:", again: "Nytt spel", final: "FINALRUNDAN", bet: "Din insats", answerNow: "Ditt svar",
         lockIn: "Lås in", showQ: "Visa frågan", locked: "Klara:", checking: "Värden kollar svaren.",
-        rateTitle: "Betygsätt frågan (0 = dålig, 5 = jättebra)", ratings: "Betyg på frågorna (sämst först)", copy: "Kopiera listan",
+        rateTitle: "Betygsätt frågan (0 = dålig, 5 = jättebra)", ratings: "Betyg på frågorna (sämst först)", copy: "Kopiera listan", leave: "Lämna spelet", sureLeave: "Lämna spelet?", sureKick: "Sparka ut spelaren?", kicked: "Värden tog bort dig från spelet.",
         ready: "Färdiga frågor", own: "Egna frågor", clear: "Rensa mina frågor", sure: "Ta bort alla dina frågor?",
         ownHelp: "Fyll i allt. Det sparas automatiskt. Finalfrågan kan lämnas tom.",
         missingOwn: "Något är tomt i:", noPlayers: "Vänta tills minst en spelare har gått med.",
@@ -253,6 +281,7 @@ function render() {
   show("final", inFinal);
   show("podium", s.phase === "over");
   show("qbox", inQuestion);
+  show("leaveBtn", !isHost);
   show("againBtn", isHost && s.phase === "over");
   $("boardBtn").textContent = showBoard ? t.hide : t.show;
   $("code").textContent = s.code;
@@ -338,6 +367,13 @@ function render() {
         b.onclick = e => { e.stopPropagation(); fixScore(p.name, n); };
         chip.appendChild(b);
       });
+    }
+    if (isHost) {
+      const k = el("button", "✕");
+      k.id = "kick-" + p.name;
+      k.style.background = "#ff6b6b";
+      k.onclick = e => { e.stopPropagation(); if (confirm(TEXT[lang].sureKick)) kick(p.name); };
+      chip.appendChild(k);
     }
     $("scores").appendChild(chip);
   });
@@ -427,6 +463,7 @@ function hostGame() {
         play("buzz");
         send();
       }
+      if (msg.type === "leave") { removePlayer(conn); return; }
       if (msg.type === "rate" && player && msg.question === state.rate && [0, 1, 2, 3, 4, 5].includes(msg.stars)) {
         if (!ratings.has(state.rate)) ratings.set(state.rate, new Map());
         ratings.get(state.rate).set(player.name, msg.stars);
@@ -442,15 +479,7 @@ function hostGame() {
       players.push({ name, conn });
       send();
     });
-    conn.on("close", () => {
-      players = players.filter(p => p.conn !== conn);
-      if (state.phase === "board" && !players.some(p => p.name === state.picker)) state.picker = players.length ? random(players).name : "";
-      if (!players.some(p => p.name === state.picker)) state.pick = -1;
-      if (state.phase === "judge") {
-        [...$("judges").children].forEach(r => { if (!players.some(p => p.name === r.dataset.name)) r.remove(); });
-        checkJudged();
-      } else send();
-    });
+    conn.on("close", () => removePlayer(conn));
   });
 
   peer.on("error", err => {
@@ -559,6 +588,34 @@ $("startBtn").onclick = () => {
   startGame(cats);
 };
 
+function removePlayer(conn) {
+  const gone = players.find(p => p.conn === conn);
+  if (!gone) return;
+  players = players.filter(p => p !== gone);
+  if (!players.some(p => p.name === state.picker)) {
+    if (state.phase === "board") state.picker = players.length ? random(players).name : "";
+    state.pick = -1;
+  }
+  if (state.phase === "question" && state.winner === gone.name) { state.winner = ""; revealWords(); return; }
+  if (state.phase === "judge") {
+    [...$("judges").children].forEach(r => { if (r.dataset.name === gone.name) r.remove(); });
+    checkJudged();
+    return;
+  }
+  send();
+  const everyoneDone = players.length && players.every(p => state.done.includes(p.name));
+  if (state.phase === "bet" && everyoneDone) showFinalQuestion();
+  else if (state.phase === "final" && everyoneDone) judgeFinal();
+}
+
+function kick(name) {
+  const p = players.find(x => x.name === name);
+  if (!p) return;
+  p.conn.send({ type: "kicked" });
+  removePlayer(p.conn);
+  setTimeout(() => p.conn.close(), 500);
+}
+
 function fixScore(name, amount) { scores.set(name, scores.get(name) + amount); send(); }
 function giveTurn(name) { if (state.phase === "board") { state.picker = name; state.pick = -1; send(); } }
 
@@ -569,7 +626,8 @@ function startFinal() {
   let q;
   if (useOwn && own.final[1].trim() && own.final[2].trim()) q = own.final;
   else {   // a random question from all the categories
-    const all = Object.entries(QUESTIONS).flatMap(([cat, levels]) =>
+    const skip = ["History", "Science", "Animals", "Food", "Geography"];   // never in the final
+    const all = Object.entries(QUESTIONS).filter(([cat]) => !skip.includes(cat)).flatMap(([cat, levels]) =>
       Object.values(levels).flat().map(x => [cat, x[0], x[1]]));
     const fresh = all.filter(x => !asked.has(x[1]));
     q = random(fresh.length ? fresh : all);
@@ -737,6 +795,16 @@ function joinGame() {
     conn.on("data", msg => {
       if (msg.type === "full") { full = true; setStatus("full"); peer.destroy(); }
       if (msg.type === "sound") play(msg.name);
+      if (msg.type === "kicked") {
+        full = true;              // so it does not say "lost connection"
+        state = null;
+        document.onkeydown = null;
+        $("game").classList.add("hide");
+        $("start").classList.remove("hide");
+        $("hostBtn").disabled = $("joinBtn").disabled = false;
+        setStatus("kicked");
+        setTimeout(() => peer.destroy(), 200);
+      }
       if (msg.type === "state") { state = msg.state; statusKey = ""; render(); }
     });
     conn.on("close", () => { if (!full) setStatus("lost"); });
@@ -747,6 +815,12 @@ function joinGame() {
       if (conn.open && !state.done.includes(state.you)) conn.send({ type: "final", phase: state.phase, value: $("finput").value });
     };
     $("fsend").onclick = sendFinal;
+    $("leaveBtn").onclick = () => {
+      if (!confirm(TEXT[lang].sureLeave)) return;
+      full = true;
+      if (conn.open) conn.send({ type: "leave" });
+      setTimeout(() => location.reload(), 300);
+    };
     $("finput").onkeydown = e => { if (e.key === "Enter") sendFinal(); };
 
     const buzz = () => {
